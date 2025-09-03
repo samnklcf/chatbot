@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fusion fichiers PDF, Excel, CSV</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- pdf.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+
+  <!-- SheetJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+  <div class="bg-white p-6 rounded-2xl shadow-md w-full max-w-4xl">
+    <h1 class="text-2xl font-bold mb-4 text-center text-indigo-600">📄 Extraction fusionnée (PDF, Excel, CSV)</h1>
+
+    <input type="file" id="fileInput" accept=".pdf,.xlsx,.csv" multiple 
+      class="mb-4 block w-full text-sm text-gray-500
+      file:mr-4 file:py-2 file:px-4
+      file:rounded-full file:border-0
+      file:text-sm file:font-semibold
+      file:bg-indigo-50 file:text-indigo-700
+      hover:file:bg-indigo-100"/>
+
+    <textarea id="globalOutput" placeholder="Contenu extrait..." class="w-full text-sm font-mono bg-gray-50 border border-gray-300 rounded-md p-3 min-h-[400px] resize-y"></textarea>
+  </div>
+
+  <script>
+    const input = document.getElementById('fileInput');
+    const globalOutput = document.getElementById('globalOutput');
+
+    input.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files).slice(0, 3);
+      globalOutput.value = ''; // Réinitialiser
+
+      for (const file of files) {
+        const fileName = file.name;
+        const extension = fileName.split('.').pop().toLowerCase();
+
+        globalOutput.value += `\n============================\n📁 ${fileName}\n============================\n`;
+
+        // PDF
+        if (extension === 'pdf') {
+          const reader = new FileReader();
+          reader.onload = async function () {
+            const typedArray = new Uint8Array(this.result);
+            try {
+              const pdf = await pdfjsLib.getDocument(typedArray).promise;
+              let fullText = '';
+              for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const text = textContent.items.map(item => item.str).join(' ');
+                fullText += `📄 Page ${i}:\n${text}\n\n`;
+              }
+              globalOutput.value += fullText || 'Aucun texte détecté.';
+            } catch (err) {
+              globalOutput.value += '❌ Erreur de lecture du fichier PDF.\n';
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        }
+
+        // Excel & CSV
+        else if (extension === 'xlsx' || extension === 'csv') {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            try {
+              const data = e.target.result;
+              const workbook = XLSX.read(data, { type: 'binary' });
+
+              const result = {};
+              workbook.SheetNames.forEach(sheetName => {
+                const sheet = workbook.Sheets[sheetName];
+                const json = XLSX.utils.sheet_to_json(sheet, { defval: null });
+                result[sheetName] = json;
+              });
+
+              globalOutput.value += JSON.stringify(result, null, 2) + '\n';
+            } catch (err) {
+              globalOutput.value += '❌ Erreur de lecture Excel/CSV.\n';
+            }
+          };
+          reader.readAsBinaryString(file);
+        }
+
+        // Non supporté
+        else {
+          globalOutput.value += '❌ Format non supporté.\n';
+        }
+
+        // Attendre un peu avant le fichier suivant (pour éviter tout chevauchement d’affichage)
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    });
+  </script>
+</body>
+</html>

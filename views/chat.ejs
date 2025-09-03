@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Chatbot' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'chat'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4"><i class="fas fa-bars fa-2x"></i></button>
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 animate__animated animate__fadeIn">Historique des Conversations</h2>
+            <% if (message) { %>
+                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 animate__animated animate__fadeIn">
+                    <p><%= message %></p>
+                </div>
+            <% } %>
+
+            <!-- Filtres et Recherche -->
+            <div class="mb-6 space-y-4">
+                <div class="flex space-x-4">
+                    <button id="filter-all" class="filter-btn bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 active:bg-gray-400">Tous</button>
+                    <button id="filter-today" class="filter-btn bg-blue-200 text-blue-800 px-4 py-2 rounded-lg hover:bg-blue-300 transition duration-300 active:bg-blue-400">Aujourd'hui</button>
+                    <button id="filter-past" class="filter-btn bg-red-200 text-red-800 px-4 py-2 rounded-lg hover:bg-red-300 transition duration-300 active:bg-red-400">Passés</button>
+                </div>
+                <div class="flex space-x-4">
+                    <input id="date-search" type="date" class="border border-gray-300 p-2 rounded-lg w-1/2 focus:outline-none focus:ring-2 focus:ring-blue-500" title="Sélectionner une date">
+                    <select id="phone-search" class="border border-gray-300 p-2 rounded-lg w-1/2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous les numéros</option>
+                        <% fromNumbers.forEach(number => { %>
+                            <option value="<%= number %>"><%= number.replace('@c.us', '') %></option>
+                        <% }); %>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Conteneur des cartes -->
+            <div id="conversations" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <!-- Popup pour les messages détaillés -->
+            <div id="message-popup" class="popup-overlay">
+                <div class="popup-content">
+                    <h3 id="popup-title" class="popup-title"></h3>
+                    <div id="popup-messages" class="popup-messages"></div>
+                    <button id="close-popup" class="popup-close-btn">Fermer</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <style>
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none; /* Caché par défaut */
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px 10px; /* Marges réduites */
+        }
+
+        .popup-content {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 950px; /* Largeur augmentée */
+            max-height: 80vh; /* Hauteur maximale = 60% de l'écran */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #1a202c;
+            margin-bottom: 15px;
+        }
+
+        .popup-messages {
+            flex: 1;
+            overflow-y: auto; /* Défilement vertical uniquement pour les messages */
+            margin-bottom: 15px;
+        }
+
+        .popup-messages .day-label {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #2d3748;
+            margin: 20px 0 10px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 5px;
+        }
+
+        .popup-messages .message-item {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .popup-messages p {
+            margin: 0 0 5px;
+        }
+
+        .popup-messages .text-gray-500 {
+            color: #718096;
+            font-size: 0.875rem;
+        }
+
+        .popup-close-btn {
+            background: #e53e3e;
+            color: #fff;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            align-self: flex-end; /* Bouton aligné à droite */
+        }
+
+        .popup-close-btn:hover {
+            background: #c53030;
+        }
+    </style>
+
+    <script>
+        const socket = io();
+        const conversationsDiv = document.getElementById('conversations');
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const dateSearch = document.getElementById('date-search');
+        const phoneSearch = document.getElementById('phone-search');
+        const popup = document.getElementById('message-popup');
+        const popupTitle = document.getElementById('popup-title');
+        const popupMessages = document.getElementById('popup-messages');
+        const closePopup = document.getElementById('close-popup');
+
+        // Forcer le popup à être caché au chargement
+        popup.style.display = 'none';
+
+        // Fonction pour parser les timestamps (avec gestion des valeurs undefined)
+        function parseTimestamp(timestamp) {
+            if (!timestamp) return new Date(0); // Retourne une date très ancienne si timestamp est undefined/null
+            
+            try {
+                const [datePart, timePart] = timestamp.split(' ');
+                const [day, month, year] = datePart.split('/').map(Number);
+                const [hours, minutes, seconds] = timePart.split(':').map(Number);
+                return new Date(year, month - 1, day, hours, minutes, seconds);
+            } catch (e) {
+                console.error("Erreur lors du parsing du timestamp:", timestamp, e);
+                return new Date(0); // Retourne une date par défaut en cas d'erreur
+            }
+        }
+
+        // Fonction pour formater la date au format DD/MM/YYYY
+        function formatDate(date) {
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        // Variable globale pour stocker les conversations
+        let conversations = <%- JSON.stringify(conversations) %>;
+
+        // Mettre à jour les conversations en temps réel via Socket.IO
+        socket.on('newConversation', (updatedConversations) => {
+            console.log('Conversations reçues via Socket.IO:', updatedConversations);
+            conversations = updatedConversations;
+            updateConversations(conversations);
+        });
+
+        // Fonction pour regrouper et afficher les conversations par numéro
+        function updateConversations(conversations) {
+            if (!conversations || conversations.length === 0) {
+                conversationsDiv.innerHTML = '<p>Aucune conversation disponible.</p>';
+                return;
+            }
+
+            // Filtrer les conversations sans timestamp ou avec timestamp invalide
+            const validConversations = conversations.filter(conv => {
+                return conv.timestamp && typeof conv.timestamp === 'string' && conv.timestamp.includes('/');
+            });
+
+            // Regrouper par numéro de téléphone
+            const groupedByNumber = validConversations.reduce((acc, conv) => {
+                if (!acc[conv.from]) {
+                    acc[conv.from] = [];
+                }
+                acc[conv.from].push(conv);
+                return acc;
+            }, {});
+
+            conversationsDiv.innerHTML = '';
+            Object.entries(groupedByNumber).forEach(([number, messages]) => {
+                // Trier les messages du plus récent au plus ancien
+                messages.sort((a, b) => parseTimestamp(b.timestamp) - parseTimestamp(a.timestamp));
+
+                const card = document.createElement('div');
+                card.className = 'bg-white p-6 rounded-xl shadow-md animate__animated animate__fadeInUp conversation-card';
+                card.dataset.from = number;
+                card.innerHTML = `
+                    <p><strong>Numéro :</strong> ${number.replace('@c.us', '')}</p>
+                    <p><strong>Messages :</strong> ${messages.length}</p>
+                    <button class="view-more-btn bg-blue-500 text-white px-4 py-2 mt-4 rounded-lg hover:bg-blue-600 transition duration-300" data-number="${number}">
+                        Voir plus
+                    </button>
+                `;
+                conversationsDiv.appendChild(card);
+            });
+
+            // Ajouter les événements pour les boutons "Voir plus"
+            document.querySelectorAll('.view-more-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const number = btn.dataset.number;
+                    const messages = groupedByNumber[number];
+                    showMessagesPopup(number, messages);
+                });
+            });
+
+            applyFilters();
+        }
+
+        // Afficher la popup avec les messages détaillés, regroupés par jour
+        function showMessagesPopup(number, messages) {
+            popupTitle.textContent = `Messages de ${number.replace('@c.us', '')}`;
+            popupMessages.innerHTML = '';
+
+            // Filtrer les messages sans timestamp valide
+            const validMessages = messages.filter(msg => 
+                msg.timestamp && typeof msg.timestamp === 'string' && msg.timestamp.includes('/')
+            );
+
+            // Regrouper les messages par jour
+            const messagesByDay = validMessages.reduce((acc, conv) => {
+                const date = conv.timestamp.split(' ')[0]; // Extraire la date (DD/MM/YYYY)
+                if (!acc[date]) {
+                    acc[date] = [];
+                }
+                acc[date].push(conv);
+                return acc;
+            }, {});
+
+            // Afficher les messages avec étiquettes de jour
+            Object.entries(messagesByDay)
+                .sort(([dateA], [dateB]) => {
+                    // Pour le tri, on ajoute une heure fictive pour pouvoir parser correctement
+                    return parseTimestamp(`${dateB} 00:00:00`) - parseTimestamp(`${dateA} 00:00:00`);
+                })
+                .forEach(([day, dayMessages]) => {
+                    // Ajouter l'étiquette du jour
+                    popupMessages.innerHTML += `<div class="day-label">${day}</div>`;
+
+                    // Ajouter les messages du jour (triés par heure)
+                    dayMessages
+                        .sort((a, b) => parseTimestamp(b.timestamp) - parseTimestamp(a.timestamp))
+                        .forEach(conv => {
+                            popupMessages.innerHTML += `
+                                <div class="message-item">
+                                    <p><strong>Message :</strong> ${conv.userMessage || 'N/A'}</p>
+                                    <p><strong>Réponse :</strong> ${conv.reply || 'N/A'}</p>
+                                    <p class="text-gray-500">${conv.timestamp}</p>
+                                </div>
+                            `;
+                        });
+                });
+
+            popup.style.display = 'flex'; // Afficher le popup
+            popupMessages.scrollTop = 0; // Forcer le scroll en haut
+        }
+
+        // Fermer la popup
+        closePopup.addEventListener('click', () => {
+            popup.style.display = 'none'; // Cacher le popup
+        });
+
+        // Gestion du menu toggle
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        // Gestion des filtres
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        function applyFilters() {
+            const activeFilter = document.querySelector('.filter-btn.active')?.id.replace('filter-', '') || 'all';
+            const dateQuery = dateSearch.value ? formatDate(new Date(dateSearch.value)) : '';
+            const phoneQuery = phoneSearch.value;
+
+            const cards = document.querySelectorAll('.conversation-card');
+            cards.forEach(card => {
+                const number = card.dataset.from;
+                const messages = conversations.filter(conv => conv.from === number && conv.timestamp);
+
+                const hasMatchingMessage = messages.some(conv => {
+                    const [datePart] = conv.timestamp.split(' ');
+                    const [day, month, year] = datePart.split('/').map(Number);
+                    const convDate = new Date(year, month - 1, day);
+                    convDate.setHours(0, 0, 0, 0);
+
+                    const isToday = convDate.toDateString() === today.toDateString();
+                    const isPast = convDate < today;
+
+                    const statusMatch =
+                        activeFilter === 'all' ||
+                        (activeFilter === 'today' && isToday) ||
+                        (activeFilter === 'past' && isPast);
+                    const dateMatch = !dateQuery || datePart === dateQuery;
+                    const phoneMatch = !phoneQuery || conv.from === phoneQuery;
+
+                    return statusMatch && dateMatch && phoneMatch;
+                });
+
+                card.style.display = hasMatchingMessage ? '' : 'none';
+            });
+        }
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                applyFilters();
+            });
+        });
+
+        dateSearch.addEventListener('change', applyFilters);
+        phoneSearch.addEventListener('change', applyFilters);
+
+        // Appliquer le filtre "Tous" par défaut et initialiser
+        document.getElementById('filter-all').classList.add('active');
+        updateConversations(conversations);
+    </script>
+</body>
+</html>

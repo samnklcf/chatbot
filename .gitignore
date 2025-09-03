@@ -1,0 +1,48 @@
+# Node modules
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+.wwebjs_auth/
+.wwebjs_cache/
+auth_info
+
+# Logs
+logs
+*.log
+logs/*.log
+logs/**/*.log
+debug.log
+*.out
+*.err
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Build files
+dist/
+build/
+*.tsbuildinfo
+
+# Temporary files
+tmp/
+temp/
+*.swp
+*.swo
+*.bak
+
+# IDE and OS-specific files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.iml
+
+# PM2 process files
+pm2.log
+pm2.pid
+dump.pm2
+*.db

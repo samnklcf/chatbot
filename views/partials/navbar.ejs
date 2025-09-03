@@ -1,0 +1,11 @@
+<nav class="bg-white text-gray-800 p-4 flex justify-between items-center shadow-lg fixed top-0 w-full z-30">
+    <div class="flex items-center">
+        <img src="/samol.jpeg" alt="Logo" class="h-10 mr-4 rounded-full">
+        <h1 class="text-xl font-bold text-gray-900">SING SA</h1>
+    </div>
+    <% if (typeof isAuthenticated !== 'undefined' && isAuthenticated) { %>
+        <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition duration-300 flex items-center">
+            <i class="fas fa-sign-out-alt mr-2"></i> Se déconnecter
+        </a>
+    <% } %>
+</nav>

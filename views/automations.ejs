@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Liste des Automatisations' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'automations'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4">
+                <i class="fas fa-bars fa-2x"></i>
+            </button>
+
+            <div class="flex items-center justify-between mb-6 animate__animated animate__fadeIn">
+                <div class="flex items-center">
+                    <a href="/" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 flex items-center mr-4">
+                        <i class="fas fa-arrow-left mr-2"></i> Retour
+                    </a>
+                    <h2 class="text-3xl font-bold text-gray-900">Liste des automatisations</h2>
+                </div>
+                <a class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition duration-300 flex items-center gradient-whatsapp" href="/automations/new">
+                    <i class="fas fa-plus mr-2"></i> Créer une automatisation
+                </a>
+            </div>
+
+            <script>
+                const automationsData = <%- JSON.stringify(automations || []) %>;
+            </script>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate__animated animate__fadeInUp">
+                <% if (!automations || automations.length === 0) { %>
+                    <p class="text-gray-600 text-lg col-span-full text-center">Aucune automatisation programmée pour le moment.</p>
+                <% } else { %>
+                    <% automations.forEach(automation => { %>
+                        <div class="automation-card bg-white p-4 rounded-lg shadow-md border-l-4 border-green-500">
+                            <h3 class="text-lg font-semibold text-gray-700"><%= automation.campaign_name %></h3>
+                            <p class="text-sm text-gray-600 mt-1">Destinataires : <span class="font-medium"><%= automation.recipients.split(',').length %></span></p>
+                            <p class="text-sm text-gray-600 mt-1">Date : <span class="font-medium"><%= automation.send_date %> <%= automation.send_time %></span></p>
+                            <div class="mt-4 flex space-x-2">
+                                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-lg transition duration-300 flex items-center" onclick="showDetails(automationsData[<%= automations.indexOf(automation) %>])">
+                                    <i class="fas fa-eye mr-2"></i> Voir
+                                </button>
+                                <button class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg transition duration-300 flex items-center" onclick="showDeleteModal('<%= automation.id %>', '<%= automation.campaign_name %>')">
+                                    <i class="fas fa-trash mr-2"></i> Supprimer
+                                </button>
+                            </div>
+                        </div>
+                    <% }); %>
+                <% } %>
+            </div>
+
+            <!-- Modale pour les détails -->
+            <div id="automation-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center hidden">
+                <div class="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Détails de l’automatisation</h3>
+                    <p class="text-gray-700 mb-2"><span class="font-medium">Nom :</span> <span id="modal-campaign-name"></span></p>
+                    <p class="text-gray-700 mb-2"><span class="font-medium">Destinataires :</span> <span id="modal-recipients"></span></p>
+                    <p class="text-gray-700 mb-2"><span class="font-medium">Message :</span> <span id="modal-message"></span></p>
+                    <p class="text-gray-700 mb-2"><span class="font-medium">Date d’envoi :</span> <span id="modal-send-date"></span></p>
+                    <p class="text-gray-700 mb-2"><span class="font-medium">Récurrence :</span> <span id="modal-recurrence"></span></p>
+                    <p class="text-gray-700 mb-4"><span class="font-medium">Statut :</span> <span id="modal-status"></span></p>
+                    <div class="text-right">
+                        <button id="close-modal" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition duration-300">Fermer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale pour la suppression -->
+            <div id="delete-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center hidden">
+                <div class="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Confirmer la suppression</h3>
+                    <p class="text-gray-700 mb-4">Voulez-vous vraiment supprimer l’automatisation "<span id="delete-modal-campaign-name"></span>" ?  <br /> Cette action est irréversible.</p>
+                    <form id="delete-form" method="POST">
+                        <div class="flex justify-end space-x-2">
+                            <button type="button" id="cancel-delete" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition duration-300">Annuler</button>
+                            <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition duration-300">Supprimer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        const detailsModal = document.getElementById('automation-modal');
+        const closeDetailsBtn = document.getElementById('close-modal');
+        const deleteModal = document.getElementById('delete-modal');
+        const cancelDeleteBtn = document.getElementById('cancel-delete');
+        const deleteForm = document.getElementById('delete-form');
+
+        function showDetails(automation) {
+            document.getElementById('modal-campaign-name').textContent = automation.campaign_name;
+            document.getElementById('modal-recipients').textContent = automation.recipients;
+            document.getElementById('modal-message').textContent = automation.message;
+            document.getElementById('modal-send-date').textContent = `${automation.send_date} ${automation.send_time}`;
+            document.getElementById('modal-recurrence').textContent = automation.recurrence === 'none' ? 'Une seule fois' : automation.recurrence.charAt(0).toUpperCase() + automation.recurrence.slice(1);
+            document.getElementById('modal-status').textContent = automation.status === 'pending' ? 'En attente' : 'Terminé';
+            detailsModal.classList.remove('hidden');
+        }
+
+        function showDeleteModal(id, campaignName) {
+            document.getElementById('delete-modal-campaign-name').innerHTML = `<b>${campaignName}</b>`;
+            deleteForm.action = `/automations/delete/${id}`;
+            deleteModal.classList.remove('hidden');
+        }
+
+        closeDetailsBtn.addEventListener('click', () => detailsModal.classList.add('hidden'));
+        detailsModal.addEventListener('click', (e) => {
+            if (e.target === detailsModal) detailsModal.classList.add('hidden');
+        });
+
+        cancelDeleteBtn.addEventListener('click', () => deleteModal.classList.add('hidden'));
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) deleteModal.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Configuration' }) %>
+<!-- pdf.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+
+<!-- SheetJS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'configure'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4"><i class="fas fa-bars fa-2x"></i></button>
+
+            <div class="flex items-center mb-6 animate__animated animate__fadeIn">
+                <a href="/whatsapp" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 flex items-center mr-4">
+                    <i class="fas fa-arrow-left mr-2"></i> Retour
+                </a>
+                <h2 class="text-3xl font-bold text-gray-900">Configuration</h2>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-md animate__animated animate__fadeInUp">
+                <form action="/configure" method="POST" class="space-y-6">
+                    <div>
+                        <label for="name" class="block text-gray-700 font-medium">Nom du Chatbot</label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            value="<%= config.name %>"
+                            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            required
+                        >
+                    </div>
+                    <div>
+                        <label for="company" class="block text-gray-700 font-medium">Chatbot officiel de (Entreprise)</label>
+                        <input
+                            type="text"
+                            id="company"
+                            name="company"
+                            value="<%= config.company %>"
+                            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                        >
+                    </div>
+                    <div>
+                        <label for="description" class="block text-gray-700 font-medium">Description (optionnel)</label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            rows="3"
+                        ><%= config.description %></textarea>
+                    </div>
+                    <div>
+                        <label for="role" class="block text-gray-700 font-medium">Rôle du Chatbot</label>
+                        <textarea
+                            id="role"
+                            name="role"
+                            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            rows="3"
+                            required
+                        ><%= config.role %></textarea>
+                    </div>
+                    <div>
+                        <label for="use_emojis" class="block text-gray-700 font-medium">Utiliser des emojis</label>
+                        <input
+                            type="checkbox"
+                            id="use_emojis"
+                            name="use_emojis"
+                            <%= config.use_emojis ? 'checked' : '' %>
+                            class="h-5 w-5 text-green-600 focus:ring-green-500"
+                        >
+                    </div>
+                    <div>
+                        
+                        <label for="corpus" class="block text-gray-700 font-medium">Corpus de données</label>
+                        <br>
+                        <label for="fileUploadCorpus" class="inline-flex items-center bg-blue-500 text-white px-4 py-2 rounded-full font-medium text-sm shadow-lg hover:bg-blue-600 transition-all ease-in-out duration-300 cursor-pointer">
+                            <i class="fas fa-upload mr-2"></i> <!-- Icône FontAwesome -->
+                            Ajouter un fichier
+                            <input
+                              type="file"
+                              id="fileUploadCorpus"
+                              accept=".pdf,.xlsx,.csv"
+                              multiple
+                              class="hidden"
+                            />
+                          </label>
+                          <br> <br>
+                        <textarea
+                            id="corpus"
+                            name="corpus"
+                            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            rows="12"
+                        ><%= config.corpus %></textarea>
+                    </div>
+                    <div>
+                        
+                        <label for="tone" class="block text-gray-700 font-medium">Ton du Chatbot</label>
+                        <select
+                            id="tone"
+                            name="tone"
+                            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                        >
+                            <option value="Ton professionnel" <%= config.tone === 'Ton professionnel' ? 'selected' : '' %>>Ton professionnel</option>
+                            <option value="Ton amical et engageant" <%= config.tone === 'Ton amical et engageant' ? 'selected' : '' %>>Ton amical et engageant</option>
+                            <option value="Ton humoristique" <%= config.tone === 'Ton humoristique' ? 'selected' : '' %>>Ton humoristique</option>
+                            <option value="Ton pédagogique" <%= config.tone === 'Ton pédagogique' ? 'selected' : '' %>>Ton pédagogique</option>
+                            <option value="Ton empathique" <%= config.tone === 'Ton empathique' ? 'selected' : '' %>>Ton empathique</option>
+                            <option value="Ton directif" <%= config.tone === 'Ton directif' ? 'selected' : '' %>>Ton directif</option>
+                            <option value="Ton marketing et commercial" <%= config.tone === 'Ton marketing et commercial' ? 'selected' : '' %>>Ton marketing et commercial</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="is_active" class="block text-gray-700 font-medium">État du Chatbot</label>
+                        <div class="flex items-center space-x-4">
+                            <input
+                                type="checkbox"
+                                id="is_active"
+                                name="is_active"
+                                <%= config.is_active ? 'checked' : '' %>
+                                class="h-5 w-5 text-green-600 focus:ring-green-500"
+                            >
+                            <span class="text-gray-700"><%= config.is_active ? 'Actif' : 'En pause' %></span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-4">
+                        <button
+                            type="button"
+                            id="test-chatbot-btn"
+                            class="w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition duration-300 flex items-center justify-center"
+                        >
+                            <i class="fas fa-comment-dots mr-2"></i> Tester le Chatbot
+                        </button>
+                        <button
+                            type="submit"
+                            class="w-full gradient-whatsapp text-white p-3 rounded-lg hover:opacity-90 transition duration-300 flex items-center justify-center"
+                        >
+                            <i class="fas fa-save mr-2"></i> Sauvegarder
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Popup pour tester le chatbot -->
+            <div id="chatbot-test-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden">
+                <div class="bg-white rounded-lg shadow-lg w-full max-w-md flex flex-col" style="height: 500px;">
+                    <div class="flex justify-between items-center p-4 border-b">
+                        <h3 class="text-lg font-semibold text-gray-900">Tester le Chatbot</h3>
+                        <button id="close-modal" class="text-gray-600 hover:text-gray-800">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="flex justify-end p-2">
+                        <button
+                            id="clear-history"
+                            class="text-red-500 hover:text-red-700 text-sm flex items-center"
+                        >
+                            <i class="fas fa-trash mr-1"></i> Effacer l’historique
+                        </button>
+                    </div>
+                    <div id="chat-area" class="flex-1 p-4 overflow-y-auto">
+                        <!-- Messages affichés ici -->
+                    </div>
+                    <div class="p-4 border-t">
+                        <div class="flex space-x-2">
+                            <input
+                                type="text"
+                                id="chat-input"
+                                placeholder="Tapez votre message..."
+                                class="flex-1 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            >
+                            <button
+                                id="send-message"
+                                class="bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 transition duration-300"
+                            >
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        // Gestion du popup
+        const modal = document.getElementById('chatbot-test-modal');
+        const testBtn = document.getElementById('test-chatbot-btn');
+        const closeModal = document.getElementById('close-modal');
+        const chatInput = document.getElementById('chat-input');
+        const sendMessage = document.getElementById('send-message');
+        const chatArea = document.getElementById('chat-area');
+        const clearHistoryBtn = document.getElementById('clear-history');
+
+        // Charger l'historique depuis localStorage
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('chatbot_test_history') || '[]');
+            chatArea.innerHTML = '';
+            history.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `mb-2 ${msg.role === 'user' ? 'text-right' : 'text-left'}`;
+                messageDiv.innerHTML = `<div class="inline-block p-2 rounded-lg ${
+                    msg.role === 'user' ? 'bg-blue-100' : 'bg-green-100'
+                }">${msg.content}</div>`;
+                chatArea.appendChild(messageDiv);
+            });
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Sauvegarder un message dans localStorage
+        function saveMessage(message) {
+            const history = JSON.parse(localStorage.getItem('chatbot_test_history') || '[]');
+            history.push(message);
+            // Limiter à 10 messages
+            if (history.length > 10) {
+                history.splice(0, history.length - 10);
+            }
+            localStorage.setItem('chatbot_test_history', JSON.stringify(history));
+        }
+
+        // Effacer l'historique
+        clearHistoryBtn.addEventListener('click', () => {
+            localStorage.removeItem('chatbot_test_history');
+            chatArea.innerHTML = '';
+        });
+
+        testBtn.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            loadHistory();
+            chatInput.focus();
+        });
+
+        closeModal.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
+        // Fermer le modal en cliquant à l'extérieur
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.add('hidden');
+            }
+        });
+
+        // Envoyer un message
+        async function sendChatMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Afficher le message utilisateur
+            const userMessage = { role: 'user', content: message };
+            saveMessage(userMessage);
+            loadHistory();
+
+            chatInput.value = '';
+            chatInput.disabled = true;
+            sendMessage.disabled = true;
+
+            try {
+                const history = JSON.parse(localStorage.getItem('chatbot_test_history') || '[]');
+                const response = await fetch('/test-chatbot', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, history }),
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    const errorMessage = document.createElement('div');
+                    errorMessage.className = 'mb-2 text-left';
+                    errorMessage.innerHTML = `<div class="inline-block bg-red-100 p-2 rounded-lg">${data.error}</div>`;
+                    chatArea.appendChild(errorMessage);
+                } else {
+                    saveMessage(data.newMessage);
+                    loadHistory();
+                }
+            } catch (err) {
+                const errorMessage = document.createElement('div');
+                errorMessage.className = 'mb-2 text-left';
+                errorMessage.innerHTML = `<div class="inline-block bg-red-100 p-2 rounded-lg">Erreur serveur. Réessayez.</div>`;
+                chatArea.appendChild(errorMessage);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+
+            chatInput.disabled = false;
+            sendMessage.disabled = false;
+            chatInput.focus();
+        }
+
+        sendMessage.addEventListener('click', sendChatMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+    </script>
+
+    <script>
+        const fileInputCorpus = document.getElementById('fileUploadCorpus');
+        const corpusTextarea = document.getElementById('corpus');
+      
+        fileInputCorpus.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files).slice(0, 3);
+          let originalContent = corpusTextarea.value.trim(); // Conserver ce qu’il y avait
+          let newContent = ''; // Contenu extrait des fichiers
+      
+          for (const file of files) {
+            const fileName = file.name;
+            const extension = fileName.split('.').pop().toLowerCase();
+      
+            newContent += `\n============================\n📁 ${fileName}\n============================\n`;
+      
+            // PDF
+            if (extension === 'pdf') {
+              const reader = new FileReader();
+              reader.onload = async function () {
+                const typedArray = new Uint8Array(this.result);
+                try {
+                  const pdf = await pdfjsLib.getDocument(typedArray).promise;
+                  let fullText = '';
+                  for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const text = textContent.items.map(item => item.str).join(' ');
+                    fullText += `📄 Page ${i}:\n${text}\n\n`;
+                  }
+                  newContent += fullText || 'Aucun texte détecté.';
+                  corpusTextarea.value = `${originalContent}\n\n${newContent}`.trim(); // Mise à jour dynamique
+                } catch (err) {
+                  newContent += '❌ Erreur de lecture du fichier PDF.\n';
+                }
+              };
+              reader.readAsArrayBuffer(file);
+            }
+      
+            // Excel & CSV
+            else if (extension === 'xlsx' || extension === 'csv') {
+              const reader = new FileReader();
+              reader.onload = function (e) {
+                try {
+                  const data = e.target.result;
+                  const workbook = XLSX.read(data, { type: 'binary' });
+      
+                  const result = {};
+                  workbook.SheetNames.forEach(sheetName => {
+                    const sheet = workbook.Sheets[sheetName];
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: null });
+                    result[sheetName] = json;
+                  });
+      
+                  newContent += JSON.stringify(result, null, 2) + '\n';
+                  corpusTextarea.value = `${originalContent}\n\n${newContent}`.trim(); // Mise à jour dynamique
+                } catch (err) {
+                  newContent += '❌ Erreur de lecture Excel/CSV.\n';
+                }
+              };
+              reader.readAsBinaryString(file);
+            }
+      
+            // Format non supporté
+            else {
+              newContent += '❌ Format non supporté.\n';
+            }
+      
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+      
+          // Dans le cas des fichiers PDF ou Excel où le rendu est async,
+          // on re-force l'affichage une fois que tout est censé être fini (au cas où)
+          setTimeout(() => {
+            corpusTextarea.value = `${originalContent}\n\n${newContent}`.trim();
+          }, 1000);
+        });
+      </script>
+      
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Liste des Rendez-vous' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'appointments'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4">
+                <i class="fas fa-bars fa-2x"></i>
+            </button>
+            <div class="flex items-center mb-6 animate__animated animate__fadeIn">
+                <a href="/whatsapp" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 flex items-center mr-4">
+                    <i class="fas fa-arrow-left mr-2"></i> Retour
+                </a>
+                <h2 class="text-3xl font-bold text-gray-900">Liste des Prises de Rendez-vous</h2>
+            </div>
+
+            <!-- Filtres -->
+            <div class="mb-6 flex space-x-4">
+                <button id="filter-all" class="filter-btn bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 active:bg-gray-400">Tous</button>
+                <button id="filter-today" class="filter-btn bg-blue-200 text-blue-800 px-4 py-2 rounded-lg hover:bg-blue-300 transition duration-300 active:bg-blue-400">Aujourd'hui</button>
+                <button id="filter-future" class="filter-btn bg-green-200 text-green-800 px-4 py-2 rounded-lg hover:bg-green-300 transition duration-300 active:bg-green-400">Futurs</button>
+                <button id="filter-past" class="filter-btn bg-red-200 text-red-800 px-4 py-2 rounded-lg hover:bg-red-300 transition duration-300 active:bg-red-400">Passés</button>
+            </div>
+
+            <div class="table-container p-6 animate__animated animate__fadeInUp bg-white rounded-xl shadow-md">
+                <% if (appointments.length === 0) { %>
+                    <p class="text-gray-500">Aucun rendez-vous enregistré pour le moment.</p>
+                <% } else { %>
+                    <table id="appointments-table" class="w-full text-left">
+                        <thead class="table-header bg-gray-100">
+                            <tr>
+                                <th class="p-4 font-semibold">Nom</th>
+                                <th class="p-4 font-semibold">Numéro de téléphone</th>
+                                <th class="p-4 font-semibold">Date</th>
+                                <th class="p-4 font-semibold">Heure</th>
+                                <th class="p-4 font-semibold">Statut</th>
+                                <th class="p-4 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% appointments.forEach(appointment => { %>
+                                <% 
+                                    const today = new Date(currentDate);
+                                    const appointmentDate = new Date(appointment.appointment_date.split('/').reverse().join('-'));
+                                    const isToday = appointmentDate.toDateString() === today.toDateString();
+                                    const isPast = appointmentDate < today;
+                                    let statusText, statusClass;
+                                    if (isToday) {
+                                        statusText = "Aujourd'hui";
+                                        statusClass = "bg-blue-100 text-blue-800";
+                                    } else if (isPast) {
+                                        statusText = "Date dépassée";
+                                        statusClass = "bg-red-100 text-red-800";
+                                    } else {
+                                        statusText = "Prochainement";
+                                        statusClass = "bg-green-100 text-green-800";
+                                    }
+                                %>
+                                <tr class="table-row border-b hover:bg-gray-50" data-status="<%= isToday ? 'today' : isPast ? 'past' : 'future' %>">
+                                    <td class="p-4"><%= appointment.first_name %> <%= appointment.last_name %></td>
+                                    <td class="p-4"><%= appointment.from_number %></td>
+                                    <td class="p-4"><%= appointment.appointment_date %></td>
+                                    <td class="p-4"><%= appointment.appointment_time %></td>
+                                    <td class="p-4">
+                                        <span class="<%= statusClass %> px-3 py-1 rounded-full text-sm"><%= statusText %></span>
+                                    </td>
+                                    <td class="p-4">
+                                        <button class="action-btn text-blue-500 hover:text-blue-700 mr-4 show-details" 
+                                            data-first-name="<%= appointment.first_name %>"
+                                            data-last-name="<%= appointment.last_name %>"
+                                            data-reason="<%= appointment.reason %>"
+                                            data-date="<%= appointment.appointment_date %>"
+                                            data-time="<%= appointment.appointment_time %>"
+                                            data-from="<%= appointment.from_number %>">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Popup Modal -->
+            <div id="details-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+                <div class="bg-white p-6 rounded-xl shadow-lg w-full max-w-md animate__animated animate__fadeIn">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Détails du Rendez-vous</h3>
+                    <div id="modal-content" class="text-gray-700">
+                        <p><strong>Nom :</strong> <span id="modal-name"></span></p>
+                        <p><strong>Motif :</strong> <span id="modal-reason"></span></p>
+                        <p><strong>Date :</strong> <span id="modal-date"></span></p>
+                        <p><strong>Heure :</strong> <span id="modal-time"></span></p>
+                        <p><strong>Numéro :</strong> <span id="modal-from"></span></p>
+                    </div>
+                    <button id="close-modal" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition duration-300">Fermer</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Gestion du menu toggle
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        // Gestion du popup
+        const modal = document.getElementById('details-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const showDetailsBtns = document.querySelectorAll('.show-details');
+
+        showDetailsBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const firstName = btn.getAttribute('data-first-name');
+                const lastName = btn.getAttribute('data-last-name');
+                const reason = btn.getAttribute('data-reason');
+                const date = btn.getAttribute('data-date');
+                const time = btn.getAttribute('data-time');
+                const from = btn.getAttribute('data-from');
+
+                document.getElementById('modal-name').textContent = `${firstName} ${lastName}`;
+                document.getElementById('modal-reason').textContent = reason;
+                document.getElementById('modal-date').textContent = date;
+                document.getElementById('modal-time').textContent = time;
+                document.getElementById('modal-from').textContent = from;
+
+                modal.classList.remove('hidden');
+            });
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
+        // Fermer le popup en cliquant à l'extérieur
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.add('hidden');
+            }
+        });
+
+        // Gestion des filtres
+        const table = document.getElementById('appointments-table');
+        const rows = table ? table.querySelectorAll('tbody tr') : [];
+        const filterButtons = document.querySelectorAll('.filter-btn');
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const filter = btn.id.replace('filter-', '');
+                rows.forEach(row => {
+                    const status = row.getAttribute('data-status');
+                    if (filter === 'all' || (filter === 'today' && status === 'today') || 
+                        (filter === 'future' && status === 'future') || 
+                        (filter === 'past' && status === 'past')) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

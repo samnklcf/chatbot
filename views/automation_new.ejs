@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Nouvelle Automatisation' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'automations'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4">
+                <i class="fas fa-bars fa-2x"></i>
+            </button>
+
+            <div class="flex items-center mb-6 animate__animated animate__fadeIn">
+                <a href="/automations" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 flex items-center mr-4">
+                    <i class="fas fa-arrow-left mr-2"></i> Retour
+                </a>
+                <h2 class="text-3xl font-bold text-gray-900">Créer une Automatisation</h2>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-md animate__animated animate__fadeInUp">
+                <form id="automation-form" action="/automations" method="POST" class="space-y-6">
+                    <div>
+                        <label for="campaign-name" class="block text-lg font-medium text-gray-700">Nom de la campagne</label>
+                        <input type="text" id="campaign-name" name="campaign_name" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" placeholder="Entrez le nom de la campagne" required>
+                    </div>
+
+                    <div>
+                        <label class="block text-lg font-medium text-gray-700 mb-2">Destinataires (numéros WhatsApp)</label>
+                        <div class="mt-1 bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-sm max-h-64 overflow-y-auto">
+                            <div class="flex justify-between items-center mb-3">
+                                <label class="block text-sm font-semibold text-gray-600">Sélectionner des contacts :</label>
+                                <button type="button" id="refresh-contacts" class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1 rounded-lg flex items-center text-sm">
+                                    <i class="fas fa-sync-alt mr-2"></i> Rafraîchir
+                                </button>
+                            </div>
+                            <div id="contact-list" class="space-y-2">
+                                <!-- Les cases à cocher seront insérées ici par JS -->
+                            </div>
+                        </div>
+                        <button type="button" id="add-selected" class="mt-3 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition duration-300">Ajouter les sélectionnés</button>
+                        <div class="mt-4">
+                            <label for="recipients" class="block text-sm text-gray-600">Destinataires sélectionnés ou manuels (séparés par des virgules) :</label>
+                            <textarea id="recipients" name="recipients" rows="4" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" placeholder="Exemple : +24166123456, +24177890123"></textarea>
+                            <p class="text-sm text-gray-500 mt-1">Les numéros sélectionnés et manuels seront combinés.</p>
+                        </div>
+                        <p id="recipient-count" class="text-sm text-gray-700 mt-2">Nombre total de contacts : <span id="total-contacts">0</span></p>
+                    </div>
+
+                    <div>
+                        <label for="message" class="block text-lg font-medium text-gray-700">Message à envoyer</label>
+                        <div class="relative">
+                            <textarea id="message" name="message" rows="4" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" placeholder="Entrez le message à envoyer" required></textarea>
+                            <button type="button" id="generate-ai" class="absolute bottom-2 right-2 bg-purple-500 hover:bg-purple-600 text-white px-3 py-1 rounded-lg flex items-center text-sm transition duration-300">
+                                <i class="fas fa-robot mr-2"></i> Générer par l’IA
+                            </button>
+                        </div>
+                        <p id="ai-status" class="text-sm text-gray-500 mt-1 hidden">Génération en cours...</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="send-date" class="block text-lg font-medium text-gray-700">Date d’envoi</label>
+                            <input 
+                                type="date" 
+                                id="send-date" 
+                                name="send_date" 
+                                class="mt-1 block w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" 
+                                min="<%= currentDate.toISOString().split('T')[0] %>" 
+                                required
+                            >
+                        </div>
+                        <div>
+                            <label for="send-time" class="block text-lg font-medium text-gray-700">Heure d’envoi</label>
+                            <input type="time" id="send-time" name="send_time" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="recurrence" class="block text-lg font-medium text-gray-700">Récurrence <span class="text-sm text-gray-500">(Facultatif)</span></label>
+                        <select id="recurrence" name="recurrence" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500">
+                            <option value="none" selected>Une seule fois</option>
+                            <option value="daily">Quotidien</option>
+                            <option value="weekly">Hebdomadaire</option>
+                            <option value="monthly">Mensuel</option>
+                        </select>
+                    </div>
+
+                    <div class="text-right">
+                        <button type="submit" id="submit-btn" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg transition duration-300 gradient-whatsapp">
+                            Programmer l’envoi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        const contactList = document.getElementById('contact-list');
+        const recipientsTextarea = document.getElementById('recipients');
+        const addSelectedBtn = document.getElementById('add-selected');
+        const refreshContactsBtn = document.getElementById('refresh-contacts');
+        const totalContactsSpan = document.getElementById('total-contacts');
+        const serverNumbers = <%- JSON.stringify(existingNumbers || []) %>;
+        const messageTextarea = document.getElementById('message');
+        const generateAiBtn = document.getElementById('generate-ai');
+        const aiStatus = document.getElementById('ai-status');
+
+        // Fonction pour mettre à jour le compteur de contacts
+        function updateRecipientCount() {
+            const manualNumbers = recipientsTextarea.value.split(',').filter(num => num.trim() !== '');
+            const totalContacts = manualNumbers.length;
+            totalContactsSpan.textContent = totalContacts;
+        }
+
+        // Fonction pour remplir la liste de contacts avec cases à cocher
+        function populateContactList(existingNumbers, whatsappContacts) {
+            contactList.innerHTML = '';
+            if (existingNumbers.length > 0) {
+                const dbHeader = document.createElement('div');
+                dbHeader.className = 'text-sm font-semibold text-gray-700 mb-2';
+                dbHeader.textContent = 'Conversations existantes :';
+                contactList.appendChild(dbHeader);
+
+                existingNumbers.forEach(number => {
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center space-x-2';
+                    div.innerHTML = `
+                        <input type="checkbox" id="contact-${number}" value="${number}" class="h-4 w-4 text-green-500 focus:ring-green-500 border-gray-300 rounded">
+                        <label for="contact-${number}" class="text-gray-700">${number}</label>
+                    `;
+                    contactList.appendChild(div);
+                });
+            }
+
+            if (whatsappContacts.length > 0) {
+                const whatsappHeader = document.createElement('div');
+                whatsappHeader.className = 'text-sm font-semibold text-gray-700 mt-4 mb-2';
+                whatsappHeader.textContent = 'Contacts WhatsApp :';
+                contactList.appendChild(whatsappHeader);
+
+                whatsappContacts.forEach(contact => {
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center space-x-2';
+                    const displayText = contact.name ? `${contact.name} (${contact.number})` : contact.number;
+                    div.innerHTML = `
+                        <input type="checkbox" id="contact-${contact.number}" value="${contact.number}" class="h-4 w-4 text-green-500 focus:ring-green-500 border-gray-300 rounded">
+                        <label for="contact-${contact.number}" class="text-gray-700">${displayText}</label>
+                    `;
+                    contactList.appendChild(div);
+                });
+            }
+
+            if (existingNumbers.length === 0 && whatsappContacts.length === 0) {
+                contactList.innerHTML = '<p class="text-gray-600">Aucun contact disponible.</p>';
+            }
+        }
+
+        // Charger les contacts depuis localStorage ou le serveur
+        function loadContacts() {
+            const cachedContacts = JSON.parse(localStorage.getItem('whatsapp-contacts')) || [];
+            populateContactList(serverNumbers, cachedContacts);
+            if (cachedContacts.length === 0) {
+                fetchContactsFromServer();
+            }
+        }
+
+        // Récupérer les contacts depuis le serveur
+        function fetchContactsFromServer() {
+            fetch('/contacts', { credentials: 'include' })
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newContacts = JSON.parse(doc.querySelector('script[data-contacts]').textContent);
+                    localStorage.setItem('whatsapp-contacts', JSON.stringify(newContacts));
+                    populateContactList(serverNumbers, newContacts);
+                })
+                .catch(err => {
+                    console.error('Erreur lors de la récupération des contacts :', err);
+                    populateContactList(serverNumbers, []);
+                });
+        }
+
+        // Ajouter les numéros cochés au textarea
+        addSelectedBtn.addEventListener('click', () => {
+            const checkedBoxes = contactList.querySelectorAll('input[type="checkbox"]:checked');
+            const selectedNumbers = Array.from(checkedBoxes).map(cb => cb.value);
+            const currentNumbers = recipientsTextarea.value.split(',').map(num => num.trim()).filter(num => num !== '');
+            const allNumbers = [...new Set([...currentNumbers, ...selectedNumbers])];
+            recipientsTextarea.value = allNumbers.join(', ');
+            updateRecipientCount();
+        });
+
+        // Rafraîchir les contacts
+        refreshContactsBtn.addEventListener('click', () => {
+            refreshContactsBtn.disabled = true;
+            refreshContactsBtn.querySelector('i').classList.add('fa-spin');
+            localStorage.removeItem('whatsapp-contacts');
+            fetchContactsFromServer();
+            setTimeout(() => {
+                refreshContactsBtn.disabled = false;
+                refreshContactsBtn.querySelector('i').classList.remove('fa-spin');
+            }, 2000);
+        });
+
+        // Générer un message avec l’IA
+        generateAiBtn.addEventListener('click', async () => {
+            const currentMessage = messageTextarea.value.trim();
+            if (!currentMessage) {
+                alert('Veuillez entrer un brouillon de message pour que l’IA puisse le améliorer.');
+                return;
+            }
+
+            generateAiBtn.disabled = true;
+            generateAiBtn.querySelector('i').classList.add('fa-spin');
+            aiStatus.classList.remove('hidden');
+            aiStatus.textContent = 'Génération en cours...';
+
+            try {
+                const response = await fetch('/generate-message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: currentMessage }),
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Erreur serveur');
+
+                const data = await response.json();
+                messageTextarea.value = data.message;
+                aiStatus.textContent = 'Message généré avec succès !';
+            } catch (err) {
+                console.error('Erreur lors de la génération du message :', err);
+                aiStatus.textContent = 'Erreur lors de la génération du message.';
+            } finally {
+                generateAiBtn.disabled = false;
+                generateAiBtn.querySelector('i').classList.remove('fa-spin');
+                setTimeout(() => aiStatus.classList.add('hidden'), 3000);
+            }
+        });
+
+        // Mettre à jour le compteur quand le textarea change
+        recipientsTextarea.addEventListener('input', updateRecipientCount);
+
+        // Validation avant soumission
+        document.getElementById('automation-form').addEventListener('submit', (e) => {
+            const recipients = recipientsTextarea.value.trim();
+            const sendDate = new Date(document.getElementById('send-date').value + 'T' + document.getElementById('send-time').value);
+            const now = new Date();
+
+            if (!recipients) {
+                e.preventDefault();
+                alert('Veuillez ajouter au moins un destinataire.');
+                return;
+            }
+
+            if (sendDate < now) {
+                e.preventDefault();
+                alert('La date et l’heure d’envoi doivent être dans le futur.');
+                return;
+            }
+
+            const numbers = recipients.split(',').map(n => num.trim());
+            if (numbers.some(num => !num.match(/^\+?\d+$/))) {
+                e.preventDefault();
+                alert('Veuillez entrer des numéros valides (ex. +24166123456).');
+            }
+        });
+
+        // Initialiser
+        loadContacts();
+        updateRecipientCount();
+    </script>
+</body>
+</html>

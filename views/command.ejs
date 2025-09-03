@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Confirmation de la Commande' }) %>
+<head>
+    <%- include('partials/head', { title: 'Confirmation de la Commande' }) %>
+    <meta property="og:title" content="Confirmation de Commande - Sing Pay">
+    <meta property="og:description" content="Votre commande a été enregistrée avec succès. Consultez les détails ici.">
+    <meta property="og:image" content="https://whatsbot.alissa-ia.site/assets/img/samol.jpeg">
+    <meta property="og:url" content="https://whatsbot-complet.onrender.com/">
+    <meta property="og:type" content="website">
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            animation: fadeIn 1s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .logo {
+            margin-bottom: 1rem;
+        }
+        .logo img {
+            max-height: 64px;
+            width: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        .sing-pay {
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .sing-pay .sing {
+            color: #940051;
+        }
+        .sing-pay .pay {
+            color: #CBC600;
+        }
+        .success-icon svg {
+            width: 64px;
+            height: 64px;
+            color: #940051;
+            margin: 0 auto 1.5rem;
+        }
+        h2 {
+            font-size: 1.875rem;
+            font-weight: bold;
+            color: #111827;
+            margin-bottom: 1.5rem;
+        }
+        p.message {
+            color: #4b5563;
+            margin-bottom: 1.5rem;
+        }
+        .details {
+            text-align: left;
+            margin-bottom: 2rem;
+        }
+        .details div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+        .details div span:first-child {
+            font-weight: bold;
+            color: #374151;
+        }
+        .details div span:last-child {
+            color: #111827;
+        }
+        .confirm-button {
+            display: block;
+            width: 100%;
+            background-color: #940051;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 2rem;
+        }
+        .confirm-button:hover {
+            background-color: #7a0041;
+        }
+        .confirm-button:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #940051;
+        }
+        .footer-message {
+            color: #6b7280;
+            font-size: 0.875rem;
+            margin-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="container">
+            <!-- Emplacement du logo -->
+            <div class="logo">
+                <img src="/icon.png" alt="Logo">
+            </div>
+            
+            <!-- Sing Pay -->
+            <div class="sing-pay">
+                <span class="sing">Sing</span> <span class="pay">Pay</span>
+            </div>
+            
+            <!-- Icône de succès -->
+            <div class="success-icon">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            
+            <!-- Titre -->
+            <h2>Commande Confirmée</h2>
+            
+            <!-- Message de confirmation -->
+            <p class="message">Votre commande a été enregistrée avec succès. Voici les détails :</p>
+            
+            <!-- Détails de la commande -->
+            <div class="details">
+                <div>
+                    <span>ID Commande :</span>
+                    <span><%= uuid || 'Non disponible' %></span>
+                </div>
+                <div>
+                    <span>Produits :</span>
+                    <span><%= products || 'Non spécifié' %></span>
+                </div>
+                <div>
+                    <span>Prix total :</span>
+                    <span><%= total_price ? total_price + ' FCFA' : 'Non calculé' %></span>
+                </div>
+                <div>
+                    <span>Nom :</span>
+                    <span><%= full_name || 'Non spécifié' %></span>
+                </div>
+                <div>
+                    <span>Numéro :</span>
+                    <span><%= phone_number || 'Non spécifié' %></span>
+                </div>
+                <div>
+                    <span>Adresse :</span>
+                    <span><%= delivery_address || 'Non spécifiée' %></span>
+                </div>
+                <div>
+                    <span>Date de livraison :</span>
+                    <span><%= delivery_date || 'Non spécifiée' %></span>
+                </div>
+                <div>
+                    <span>Heure de livraison :</span>
+                    <span><%= delivery_time || 'Non spécifiée' %></span>
+                </div>
+            </div>
+            
+            <!-- Bouton de confirmation -->
+            <a href="http://paiement.location.espaces.pivot40.tech./" class="confirm-button">Paiement</a>
+            
+            <!-- Message de fermeture -->
+            <p class="footer-message">Cette page se fermera dans 5 secondes. Retournez sur WhatsApp pour continuer.</p>
+        </div>
+    </main>
+</body>
+</html>

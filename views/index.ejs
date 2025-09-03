@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Dashboard' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'dashboard'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4"><i class="fas fa-bars fa-2x"></i></button>
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 animate__animated animate__fadeIn">Tableau de bord</h2>
+
+            <!-- Statistiques -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate__animated animate__fadeInUp">
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-500 transition duration-300 hover:shadow-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-robot text-green-500 text-3xl mr-4"></i>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-700">Chatbots créés</h3>
+                            <p class="text-2xl font-bold text-gray-900"><%= totalChatbots %></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-orange-500 transition duration-300 hover:shadow-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-envelope text-orange-500 text-3xl mr-4"></i>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-700">Messages reçus</h3>
+                            <p class="text-2xl font-bold text-gray-900"><%= totalMessages %></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-500 transition duration-300 hover:shadow-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-users text-blue-500 text-3xl mr-4"></i>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-700">Utilisateurs actifs</h3>
+                            <p class="text-2xl font-bold text-gray-900"><%= activeUsers %></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Raccourcis -->
+            <h2 class="text-2xl font-bold text-gray-900 mb-4 animate__animated animate__fadeIn">Raccourcis</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 animate__animated animate__fadeInUp">
+                <a href="/whatsapp" class="gradient-whatsapp text-white p-6 rounded-lg shadow-md hover:opacity-90 transition duration-300 flex items-center">
+                    <i class="fab fa-whatsapp text-4xl mr-4"></i>
+                    <div>
+                        <h3 class="text-lg font-semibold">Mon Chatbot WhatsApp</h3>
+                        <p class="text-sm opacity-80">Gérez votre chatbot WhatsApp ici.</p>
+                    </div>
+                </a>
+            </div>
+        </main>
+    </div>
+    <script>
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+    </script>
+</body>
+</html>

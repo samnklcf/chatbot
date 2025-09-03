@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Liste des Commandes' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'commands'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4">
+                <i class="fas fa-bars fa-2x"></i>
+            </button>
+            <div class="flex items-center mb-6 animate__animated animate__fadeIn">
+                <a href="/whatsapp" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-300 flex items-center mr-4">
+                    <i class آنچه="fas fa-arrow-left mr-2"></i> Retour
+                </a>
+                <h2 class="text-3xl font-bold text-gray-900">Liste des Commandes</h2>
+            </div>
+
+            <div class="table-container p-6 animate__animated animate__fadeInUp bg-white rounded-xl shadow-md">
+                <% if (commands.length === 0) { %>
+                    <p class="text-gray-500">Aucune commande enregistrée pour le moment.</p>
+                <% } else { %>
+                    <table id="commands-table" class="w-full text-left">
+                        <thead class="table-header bg-gray-100">
+                            <tr>
+                                <th class="p-4 font-semibold">ID Commande</th>
+                                <th class="p-4 font-semibold">Nom</th>
+                                <th class="p-4 font-semibold">Produits</th>
+                                <th class="p-4 font-semibold">Prix Total</th>
+                                <th class="p-4 font-semibold">Date Livraison</th>
+                                <th class="p-4 font-semibold">Statut</th>
+                                <th class="p-4 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% commands.forEach(command => { %>
+                                <tr class="table-row border-b hover:bg-gray-50">
+                                    <td class="p-4"><%= command.uuid %></td>
+                                    <td class="p-4"><%= command.full_name %></td>
+                                    <td class="p-4"><%= command.products %></td>
+                                    <td class="p-4"><%= command.total_price %>FCFA</td>
+                                    <td class="p-4"><%= command.delivery_date %> <%= command.delivery_time %></td>
+                                    <td class="p-4">
+                                        <form action="/commands/update-status/<%= command.id %>" method="POST" class="inline">
+                                            <select name="status" class="status-select p-2 rounded-lg" onchange="this.form.submit()">
+                                                <option value="A livrer" <%= command.status === 'A livrer' ? 'selected' : '' %>>À livrer</option>
+                                                <option value="En cours" <%= command.status === 'En cours' ? 'selected' : '' %>>En cours</option>
+                                                <option value="Livré" <%= command.status === 'Livré' ? 'selected' : '' %>>Livré</option>
+                                                <option value="Annulé" <%= command.status === 'Annulé' ? 'selected' : '' %>>Annulé</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                    <td class="p-4">
+                                        <button class="action-btn text-blue-500 hover:text-blue-700 show-details" 
+                                            data-uuid="<%= command.uuid %>"
+                                            data-full-name="<%= command.full_name %>"
+                                            data-phone-number="<%= command.phone_number %>"
+                                            data-delivery-address="<%= command.delivery_address %>"
+                                            data-products="<%= command.products %>"
+                                            data-total-price="<%= command.total_price %>"
+                                            data-delivery-date="<%= command.delivery_date %>"
+                                            data-delivery-time="<%= command.delivery_time %>">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Popup Modal -->
+            <div id="details-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+                <div class="bg-white p-6 rounded-xl shadow-lg w-full max-w-md animate__animated animate__fadeIn">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Détails de la Commande</h3>
+                    <div id="modal-content" class="text-gray-700">
+                        <p><strong>ID Commande :</strong> <span id="modal-uuid"></span></p>
+                        <p><strong>Nom :</strong> <span id="modal-full-name"></span></p>
+                        <p><strong>Numéro :</strong> <span id="modal-phone-number"></span></p>
+                        <p><strong>Adresse :</strong> <span id="modal-delivery-address"></span></p>
+                        <p><strong>Produits :</strong> <span id="modal-products"></span></p>
+                        <p><strong>Prix Total :</strong> <span id="modal-total-price"></span>FCFA</p>
+                        <p><strong>Date Livraison :</strong> <span id="modal-delivery-date"></span></p>
+                        <p><strong>Heure Livraison :</strong> <span id="modal-delivery-time"></span></p>
+                    </div>
+                    <button id="close-modal" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition duration-300">Fermer</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Gestion du menu toggle
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        // Gestion du popup
+        const modal = document.getElementById('details-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const showDetailsBtns = document.querySelectorAll('.show-details');
+
+        showDetailsBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const uuid = btn.getAttribute('data-uuid');
+                const fullName = btn.getAttribute('data-full-name');
+                const phoneNumber = btn.getAttribute('data-phone-number');
+                const deliveryAddress = btn.getAttribute('data-delivery-address');
+                const products = btn.getAttribute('data-products');
+                const totalPrice = btn.getAttribute('data-total-price');
+                const deliveryDate = btn.getAttribute('data-delivery-date');
+                const deliveryTime = btn.getAttribute('data-delivery-time');
+
+                document.getElementById('modal-uuid').textContent = uuid;
+                document.getElementById('modal-full-name').textContent = fullName;
+                document.getElementById('modal-phone-number').textContent = phoneNumber;
+                document.getElementById('modal-delivery-address').textContent = deliveryAddress;
+                document.getElementById('modal-products').textContent = products;
+                document.getElementById('modal-total-price').textContent = totalPrice;
+                document.getElementById('modal-delivery-date').textContent = deliveryDate;
+                document.getElementById('modal-delivery-time').textContent = deliveryTime;
+
+                modal.classList.remove('hidden');
+            });
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

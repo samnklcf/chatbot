@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<%- include('partials/head', { title: 'Connexion QR' }) %>
+<body class="bg-gray-50 font-sans">
+    <%- include('partials/navbar', { isAuthenticated: true }) %>
+    <div class="flex">
+        <%- include('partials/sidebar', { currentPage: 'qr'}) %>
+        <main class="flex-1 p-6 md:ml-64 mt-16">
+            <button id="menu-toggle" class="md:hidden text-gray-800 mb-4"><i class="fas fa-bars fa-2x"></i></button>
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 animate__animated animate__fadeIn">Connexion WhatsApp</h2>
+            <div id="loading" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center hidden">
+                <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16"></div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md animate__animated animate__fadeInUp">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Scanner le QR Code</h3>
+                <div id="qr-container" class="text-center">
+
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        const socket = io();
+        const loading = document.getElementById('loading');
+        const qrContainer = document.getElementById('qr-container');
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+
+        socket.on('qr', (qrData) => {
+            qrContainer.innerHTML = `<img src="${qrData}" alt="QR Code" class="mx-auto mb-4" id="qr-code">`;
+        });
+
+        socket.on('clientReady', () => {
+            loading.classList.remove('hidden');
+            setTimeout(() => window.location.href = '/chat', 1000);
+        });
+
+        menuToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+    </script>
+</body>
+</html>
